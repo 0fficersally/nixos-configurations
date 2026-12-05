@@ -2,5 +2,6 @@
 { ... }: {
   imports = [
     ./gpus # GPU Vendors
+    ./security-keys
   ];
 }

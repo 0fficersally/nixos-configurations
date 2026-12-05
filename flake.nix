@@ -83,13 +83,16 @@
           home-manager.nixosModules.home-manager
           sops-nix.nixosModules.sops
           niri-flake.nixosModules.niri
-          umbriel.nixosModules.default
           windscribe-nix.nixosModules.windscribe
           ./hosts/peridot/hardware-configuration.nix # Hardware Scan Results
           ./hosts/peridot/configuration.nix
 
           {
-            modules.hardware.gpus.amd.enable = true;
+            modules.hardware = {
+              gpus.amd.enable = true;
+              securityKeys.enable = true;
+            };
+
             boot.initrd.luks.devices.luks-68cd8be7-08ff-45ad-a888-a23dc0800fed.device = "/dev/disk/by-uuid/68cd8be7-08ff-45ad-a888-a23dc0800fed"; # Swap Encryption
 
             fileSystems."/mnt/Games" = {
