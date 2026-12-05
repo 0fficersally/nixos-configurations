@@ -1,12 +1,7 @@
 { config, pkgs, nixos-secrets, ... }: {
   imports = [ ../../modules/nixos ]; # NixOS Modules
   system.stateVersion = "25.11"; # Configuration Defaults
-
-  nixpkgs.config.allowUnfreePackages = [
-    "hplip"
-    "steam"
-    "steam-unwrapped"
-  ];
+  nixpkgs.config.allowUnfreePackages = [ "hplip" ];
 
   modules = {
     specialisations.thomasMore.enable = true; # University of Applied Sciences
@@ -16,9 +11,12 @@
 
       # Wayland
       compositors = {
-        niri.enable = true;
-        umbriel.enable = true;
+        gamescope.enable = true; # SteamOS Wayland Compositor
+        niri.enable = true; # Scrollable-Tiling Wayland Compositor
+        umbriel.enable = true; # Wayland Compositor
       };
+
+      shells.noctalia.enable = true; # Desktop Shell
     };
 
     applications = {
@@ -78,7 +76,7 @@
         device = "nodev";
 
         extraEntries = ''
-          menuentry "Restart System" {
+          menuentry "Reboot System" {
             reboot
           }
 
