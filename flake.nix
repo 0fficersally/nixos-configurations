@@ -93,7 +93,18 @@
               securityKeys.enable = true;
             };
 
-            boot.initrd.luks.devices.luks-68cd8be7-08ff-45ad-a888-a23dc0800fed.device = "/dev/disk/by-uuid/68cd8be7-08ff-45ad-a888-a23dc0800fed"; # Swap Encryption
+            boot.initrd.luks.devices = {
+              # Root
+              luks-7c9856cc-c7df-428b-8b55-f8c9f2c6e46f = {
+                crypttabExtraOpts = [ "fido2-device=auto" ];
+              };
+
+              # Swap
+              luks-68cd8be7-08ff-45ad-a888-a23dc0800fed = {
+                device = "/dev/disk/by-uuid/68cd8be7-08ff-45ad-a888-a23dc0800fed";
+                crypttabExtraOpts = [ "fido2-device=auto" ];
+              };
+            };
 
             fileSystems."/mnt/Games" = {
               device = "/dev/disk/by-uuid/a592a002-3d83-44ff-a293-60884e4b2cf3";
