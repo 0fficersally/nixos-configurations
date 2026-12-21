@@ -1,5 +1,5 @@
 # Scrollable-Tiling Wayland Compositor
-{ config, lib, pkgs, ... }: {
+{ config, lib, pkgs, osConfig, ... }: {
   options = {
     modules.environments.desktop.compositors.niri.enable = lib.mkEnableOption "the niri scrollable-tiling Wayland compositor";
   };
@@ -22,7 +22,6 @@
       screenshot-path = "${config.xdg.userDirs.pictures}/Screenshots/Screenshot_%Y-%m-%d_%H-%M-%S.png";
 
       layout = {
-        background-color = "transparent";
         default-column-width = { proportion = 1. / 2.; };
 
         preset-column-widths = [
@@ -46,41 +45,41 @@
 
       prefer-no-csd = true; # Client-Side Decorations
 
-      window-rules = [
-        # Global
+      layer-rules = lib.optionals config.modules.environments.desktop.shells.noctalia.enable [
         {
-          geometry-corner-radius = {
-            top-left = 12.;
-            top-right = 12.;
-            bottom-left = 12.;
-            bottom-right = 12.;
-          };
-
-          clip-to-geometry = true;
-        }
-
-        # Windscribe
-        {
-          matches = [ { app-id = "^Windscribe$"; } ];
-          open-floating = true;
-        }
-
-        # Nextcloud Desktop Client
-        {
-          matches = [ { app-id = "^com\\.nextcloud\\.desktopclient\\.nextcloud$"; } ];
-          open-floating = true;
-        }
-
-        # Firefox Picture in Picture
-        {
-          matches = [ {
-            app-id = "^(firefox|floorp)$";
-            title = "^Picture-in-Picture$";
-          } ];
-
-          open-floating = true;
+          matches = [ { namespace = "^noctalia-wallpaper"; } ];
+          place-within-backdrop = true;
         }
       ];
+
+      window-rules = [ {
+        geometry-corner-radius = {
+          top-left = 12.;
+          top-right = 12.;
+          bottom-left = 12.;
+          bottom-right = 12.;
+        };
+
+        clip-to-geometry = true;
+      } ] ++ lib.optionals config.modules.environments.desktop.shells.noctalia.enable [ {
+        matches = [ { app-id = "^dev\\.noctalia\\.Noctalia$"; } ]; # Noctalia Settings
+        open-floating = true;
+        default-column-width.fixed = 1080;
+        default-window-height.fixed = 920;
+      } ] ++ lib.optionals config.modules.applications.gui.floorp.enable [ {
+        matches = [ {
+          app-id = "^floorp$";
+          title = "^Picture-in-Picture$";
+        } ];
+
+        open-floating = true;
+      } ] ++ lib.optionals config.modules.applications.gui.nextcloud.enable [ {
+        matches = [ { app-id = "^com\\.nextcloud\\.desktopclient\\.nextcloud$"; } ];
+        open-floating = true;
+      } ] ++ lib.optionals osConfig.modules.applications.gui.windscribe.enable [ {
+        matches = [ { app-id = "^Windscribe$"; } ];
+        open-floating = true;
+      } ];
 
       cursor = {
         theme = config.home.pointerCursor.name;
@@ -94,14 +93,6 @@
       };
 
       binds = let kitty = lib.getExe pkgs.kitty; in with config.lib.niri.actions; {
-        # Screen Capturing ([Workaround](https://github.com/sodiboo/niri-flake/issues/944))
-
-        "Print".action.screenshot-screen = [ { write-to-disk = false; } ]; # Active Display -> Clipboard
-        "Shift+Print".action.screenshot-screen = [ ]; # Active Display -> Disk
-        "Alt+Print".action.screenshot-window = [ { write-to-disk = false; } ]; # Focused Window -> Clipboard
-        "Shift+Alt+Print".action.screenshot-window = [ ]; # Focused Window -> Disk
-        "Ctrl+Print".action.screenshot = [ ]; # Selection Menu
-
         # Input Management
 
         "XF86Tools".action = toggle-keyboard-shortcuts-inhibit;
@@ -349,13 +340,131 @@
           action.spawn = lib.getExe pkgs.obsidian;
           hotkey-overlay.title = "Launch PKB Suite";
         };
-      };
+      } // lib.optionalAttrs (!config.modules.environments.desktop.shells.noctalia.enable) {
+        # Screen Capturing ([Workaround](https://github.com/sodiboo/niri-flake/issues/944))
+        "Print".action.screenshot-screen = [ { write-to-disk = false; } ]; # Active Display -> Clipboard
+        "Shift+Print".action.screenshot-screen = [ ]; # Active Display -> Disk
+        "Alt+Print".action.screenshot-window = [ { write-to-disk = false; } ]; # Focused Window -> Clipboard
+        "Shift+Alt+Print".action.screenshot-window = [ ]; # Focused Window -> Disk
+        "Ctrl+Print".action.screenshot = [ ]; # Selection Menu
+      } // lib.optionalAttrs config.modules.environments.desktop.shells.noctalia.enable (
+        let noctalia = command: [ (lib.getExe pkgs.noctalia) "msg" ] ++ (lib.splitString " " command); in {
+          # Audio Controls
+
+          XF86AudioMute = {
+            action.spawn = noctalia "volume-mute";
+            allow-when-locked = true;
+          };
+
+          XF86AudioLowerVolume = {
+            action.spawn = noctalia "volume-down";
+            allow-when-locked = true;
+          };
+
+          XF86AudioRaiseVolume = {
+            action.spawn = noctalia "volume-up";
+            allow-when-locked = true;
+          };
+
+          XF86AudioMicMute = {
+            action.spawn = noctalia "mic-mute";
+            allow-when-locked = true;
+          };
+
+          # Media Controls
+
+          XF86AudioPrev = {
+            action.spawn = noctalia "media previous";
+            allow-when-locked = true;
+          };
+
+          XF86AudioPlay = {
+            action.spawn = noctalia "media toggle";
+            allow-when-locked = true;
+          };
+
+          XF86AudioNext = {
+            action.spawn = noctalia "media next";
+            allow-when-locked = true;
+          };
+
+          # Screen Brightness
+
+          XF86MonBrightnessDown = {
+            action.spawn = noctalia "brightness-down";
+            allow-when-locked = true;
+          };
+
+          XF86MonBrightnessUp = {
+            action.spawn = noctalia "brightness-up";
+            allow-when-locked = true;
+          };
+
+          # Screen Capturing
+
+          "Print".action.spawn = noctalia "screenshot-fullscreen"; # Active Display
+          "Shift+Print".action.spawn = noctalia "screenshot-fullscreen all"; # Combined Displays
+          "Alt+Print".action.spawn = noctalia "screenshot-window"; # Focused Window
+          "Ctrl+Print".action.spawn = noctalia "screenshot-region"; # Selection Menu
+
+          # Session Management
+
+          "Mod+Alt+Escape" = {
+            action.spawn = noctalia "session lock";
+            hotkey-overlay.title = "Lock Screen";
+          };
+
+          # Window Management
+
+          "Alt+Tab" = {
+            action.spawn = noctalia "window-switcher hold";
+            hotkey-overlay.title = "Window Switcher";
+          };
+
+          "Shift+Alt+Tab" = {
+            action.spawn = noctalia "window-switcher hold reverse";
+            hotkey-overlay.title = "Window Switcher (Reverse)";
+          };
+
+          # Toggleable Menus
+
+          "Mod+Escape" = {
+            action.spawn = noctalia "panel-toggle session";
+            hotkey-overlay.title = "Toggle Session Menu";
+          };
+
+          "Mod+F1" = {
+            action.spawn = noctalia "panel-toggle clipboard";
+            hotkey-overlay.title = "Toggle Clipboard Menu";
+          };
+
+          "Mod+F2" = {
+            action.spawn = noctalia "panel-toggle liamwh/emoji-picker:desktop";
+            hotkey-overlay.title = "Toggle Emoji Picker";
+          };
+
+          "Mod+Space" = {
+            action.spawn = noctalia "panel-toggle launcher";
+            hotkey-overlay.title = "Toggle Launcher";
+          };
+
+          "Mod+Alt+Space" = {
+            action.spawn = noctalia "panel-toggle control-center";
+            hotkey-overlay.title = "Toggle Control Centre";
+          };
+        }
+      );
 
       hotkey-overlay.skip-at-startup = true;
 
-      spawn-at-startup = [
-        { argv = [ (lib.getExe pkgs.kitty) "--hold" (lib.getExe pkgs.fastfetch) ]; } # System Information Fetcher
+      spawn-at-startup = lib.optionals config.modules.environments.desktop.shells.noctalia.enable [
+        {
+          argv = [ (lib.getExe pkgs.noctalia) ];
+        }
       ];
+    } // lib.optionalAttrs config.modules.environments.desktop.shells.noctalia.enable {
+      layout.background-color = "transparent";
+      debug.honor-xdg-activation-with-invalid-serial = [ ]; # Allow Notification Actions and Window Activation
     };
 
     # Preferred Desktop Portals ([Workaround](https://github.com/yalter/niri/issues/702))
