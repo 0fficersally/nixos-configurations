@@ -9,13 +9,12 @@
       enable = true;
 
       settings = {
-        discordBranch = "stable";
-        splashColor = "#efeff0";
         autoStartMinimized = true;
-        minimizeToTray = true;
+        hardwareVideoAcceleration = true;
+        splashBackground = "#232634";
+        splashColor = "#c6d0f5";
         clickTrayToShowHide = true;
         disableMinSize = true;
-        arRPC = true;
       };
     };
 
