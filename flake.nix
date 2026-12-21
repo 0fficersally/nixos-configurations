@@ -77,15 +77,15 @@
   }: {
     nixosConfigurations = {
       # Framework Laptop 16
-      peridot = nixpkgs.lib.nixosSystem {
+      lapis = nixpkgs.lib.nixosSystem {
         modules = [
           nixos-hardware.nixosModules.framework-16-amd-ai-300-series
           home-manager.nixosModules.home-manager
           sops-nix.nixosModules.sops
           niri-flake.nixosModules.niri
           windscribe-nix.nixosModules.windscribe
-          ./hosts/peridot/hardware-configuration.nix # Hardware Scan Results
-          ./hosts/peridot/configuration.nix
+          ./hosts/lapis/hardware-configuration.nix # Hardware Scan Results
+          ./hosts/lapis/configuration.nix
 
           {
             modules.hardware = {
@@ -120,7 +120,7 @@
                 umbriel.homeModules.default
                 nixvim.homeModules.nixvim
                 nix-flatpak.homeManagerModules.nix-flatpak
-                ./hosts/peridot/home-configuration.nix
+                ./hosts/lapis/home-configuration.nix
               ];
 
               extraSpecialArgs = { inherit self dolphin-overlay nix4vscode helium-browser-nix-flake nixos-secrets; };

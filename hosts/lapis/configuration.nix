@@ -115,7 +115,7 @@
   console.keyMap = "be-latin1"; # Keyboard Layout
 
   networking = {
-    hostName = "peridot";
+    hostName = "lapis";
 
     # Network Connectivity
     networkmanager = {

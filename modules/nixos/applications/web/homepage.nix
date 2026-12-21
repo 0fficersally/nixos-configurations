@@ -25,7 +25,7 @@
 
       services = [
         {
-          Peridot = [
+          Lapis = [
             {
               Services = [
                 {
