@@ -1,4 +1,4 @@
-{ config, pkgs, nixos-secrets, ... }: {
+{ config, lib, pkgs, nixos-secrets, ... }: {
   imports = [
     ../../modules/home-manager # Home Manager Modules
   ];
@@ -33,8 +33,6 @@
 
         starship.enable = true; # Cross-Shell Prompt
       };
-
-      desktop.shells.noctalia.enable = true; # Desktop Shell
     };
 
     applications = {
@@ -46,7 +44,6 @@
         git.enable = true; # Version Control System
         github.enable = true; # GitHub Command-Line Tool
         openssh.enable = true; # Secure Shell Client
-        rbw.enable = true; # Bitwarden (Password Manager)
         whipper.enable = true; # CD-DA Ripper
         yt-dlp.enable = true; # Audio and Video Downloader
       };
@@ -78,7 +75,6 @@
         obsidian.enable = true; # Personal Knowledge Base
         obsStudio.enable = true; # Screen Recording and Livestreaming Software
         prismLauncher.enable = true; # Minecraft Launcher
-        satty.enable = true; # Screenshot Annotation Tool
         sober.enable = true; # Roblox Player (Gaming Platform)
         thunderbird.enable = true; # PIM Suite
         vesktop.enable = true; # Discord (Social Platform)
@@ -122,7 +118,7 @@
       croc # File Sharing
       libqalculate # Multipurpose Calculator
       tio # Serial Terminal Emulator
-      yubikey-manager # Hardware Security Keys
+      yubikey-manager # YubiKey Configuration Tool
 
       # TUI Applications
       bluetui # Bluetooth Manager
@@ -135,6 +131,7 @@
 
       # GUI Applications
       audacity # Audio Editor
+      bitwarden-desktop # Password Manager
       blender # 3D Creation Suite
       brush-splat # 3D Reconstruction Engine
       colmap # SfM and MVS Pipeline
@@ -158,6 +155,7 @@
       vlc # Media Player
       xournalpp # Note-Taking
       yaak # API Client
+      yubioath-flutter # YubiKey Credential Management
 
       # Gaming Applications
       cemu # Wii U Emulator
@@ -171,10 +169,9 @@
     ];
 
     # WakaTime Configuration
-    file.".wakatime.cfg".text = ''
-      [settings]
-      api_key_vault_cmd = cat ${config.sops.secrets."api-keys/wakatime".path}
-    '';
+    file.".wakatime.cfg".text = lib.generators.toINI { } {
+      settings.api_key_vault_cmd = "cat ${config.sops.secrets."api-keys/wakatime".path}";
+    };
   };
 
   xdg = {

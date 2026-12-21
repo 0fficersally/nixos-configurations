@@ -17,7 +17,6 @@
     ./obsidian.nix # Personal Knowledge Base
     ./obs-studio.nix # Screen Recording and Livestreaming Software
     ./prism-launcher.nix # Minecraft Launcher
-    ./satty.nix # Screenshot Annotation Tool
     ./sober.nix # Roblox Player (Gaming Platform)
     ./thunderbird.nix # PIM Suite
     ./vesktop.nix # Discord (Social Platform)
