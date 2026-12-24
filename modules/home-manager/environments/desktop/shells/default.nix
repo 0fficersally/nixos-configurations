@@ -1,6 +1,6 @@
 # Desktop Shells
 { ... }: {
   imports = [
-    ./noctalia
+    ./noctalia.nix
   ];
 }

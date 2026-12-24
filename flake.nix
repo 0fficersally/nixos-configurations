@@ -77,20 +77,34 @@
   }: {
     nixosConfigurations = {
       # Framework Laptop 16
-      peridot = nixpkgs.lib.nixosSystem {
+      lapis = nixpkgs.lib.nixosSystem {
         modules = [
           nixos-hardware.nixosModules.framework-16-amd-ai-300-series
           home-manager.nixosModules.home-manager
           sops-nix.nixosModules.sops
           niri-flake.nixosModules.niri
-          umbriel.nixosModules.default
           windscribe-nix.nixosModules.windscribe
-          ./hosts/peridot/hardware-configuration.nix # Hardware Scan Results
-          ./hosts/peridot/configuration.nix
+          ./hosts/lapis/hardware-configuration.nix # Hardware Scan Results
+          ./hosts/lapis/configuration.nix
 
           {
-            modules.hardware.gpus.amd.enable = true;
-            boot.initrd.luks.devices.luks-68cd8be7-08ff-45ad-a888-a23dc0800fed.device = "/dev/disk/by-uuid/68cd8be7-08ff-45ad-a888-a23dc0800fed"; # Swap Encryption
+            modules.hardware = {
+              gpus.amd.enable = true;
+              securityKeys.enable = true;
+            };
+
+            boot.initrd.luks.devices = {
+              # Root
+              luks-7c9856cc-c7df-428b-8b55-f8c9f2c6e46f = {
+                crypttabExtraOpts = [ "fido2-device=auto" ];
+              };
+
+              # Swap
+              luks-68cd8be7-08ff-45ad-a888-a23dc0800fed = {
+                device = "/dev/disk/by-uuid/68cd8be7-08ff-45ad-a888-a23dc0800fed";
+                crypttabExtraOpts = [ "fido2-device=auto" ];
+              };
+            };
 
             fileSystems."/mnt/Games" = {
               device = "/dev/disk/by-uuid/a592a002-3d83-44ff-a293-60884e4b2cf3";
@@ -106,7 +120,7 @@
                 umbriel.homeModules.default
                 nixvim.homeModules.nixvim
                 nix-flatpak.homeManagerModules.nix-flatpak
-                ./hosts/peridot/home-configuration.nix
+                ./hosts/lapis/home-configuration.nix
               ];
 
               extraSpecialArgs = { inherit self dolphin-overlay nix4vscode helium-browser-nix-flake nixos-secrets; };

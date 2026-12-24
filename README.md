@@ -6,6 +6,8 @@ My NixOS configurations for various hosts, managed with Nix flakes and Home Mana
 
 ## Hosts
 
+### Lapis
+
 ### Peridot
 
 ### Ruby
