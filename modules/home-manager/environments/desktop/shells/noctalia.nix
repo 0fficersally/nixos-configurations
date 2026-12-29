@@ -113,7 +113,7 @@
       noctalia = {
         enable = true;
 
-        settings = {
+        settings = let homeDirectory = config.home.homeDirectory; in {
           bar.default = {
             background_opacity = 0.25;
             capsule = true;
@@ -313,6 +313,7 @@
           };
 
           shell = {
+            avatar_path = "${homeDirectory}/Nextcloud/Media/Images/Profiles/ZeroFisher/ZeroFisher_Old.png";
             clipboard_image_action_command = "noctalia msg annotate {path}";
             date_format = "%Y-%m-%d";
             external_ip_enabled = true;
@@ -350,7 +351,7 @@
               annotate = true;
               append_mode_suffix = false;
               confirm_region = true;
-              directory = "${config.home.homeDirectory}/Pictures/Screenshots";
+              directory = "${homeDirectory}/Pictures/Screenshots";
               filename_pattern = "Screenshot_%Y-%m-%d_%H-%M-%S";
               region_modifier = "ctrl";
               remember_last_region = true;
@@ -486,8 +487,8 @@
           };
 
           wallpaper = {
-            default = "${config.home.homeDirectory}/Nextcloud/Media/Images/Wallpapers/Landscape/Steven-Universe/Steven-Universe_Season-2+Crystal-Temple_Day_FHD.png";
-            directory = "${config.home.homeDirectory}/Nextcloud/Media/Images/Wallpapers/Landscape";
+            default = "${homeDirectory}/Nextcloud/Media/Images/Wallpapers/Landscape/Steven-Universe/Steven-Universe_Season-2+Crystal-Temple_Day_FHD.png";
+            directory = "${homeDirectory}/Nextcloud/Media/Images/Wallpapers/Landscape";
           };
 
           plugins.enabled = [
