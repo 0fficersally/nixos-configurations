@@ -2,10 +2,10 @@
   description = "NixOS Configurations";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable"; # Software Repository
-    nixos-hardware.url = "github:nixos/nixos-hardware/master"; # Hardware NixOS Modules
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable"; # Package Repository
+    nixos-hardware.url = "github:nixos/nixos-hardware/master"; # NixOS Hardware Modules
 
-    # User Environment Declaration
+    # User Environment Management
     home-manager = {
       url = "github:nix-community/home-manager/master";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -17,7 +17,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Scrollable-Tiling Wayland Compositor
+    nix-flatpak.url = "github:gmodena/nix-flatpak/latest"; # Flatpak Management
+    nixvim.url = "github:nix-community/nixvim/main"; # Neovim Configuration
+
+    # Wayland Compositor
     niri-flake = {
       url = "github:epireyn/niri-flake/main";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -29,13 +32,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nix-flatpak.url = "github:gmodena/nix-flatpak/latest"; # Flatpak Declaration
-    nixvim.url = "github:nix-community/nixvim/main"; # Neovim Configuration
-    dolphin-overlay.url = "github:gipphe/dolphin-overlay/main"; # Repopulate Application List Outside Plasma
-
-    # Visual Studio Code Extensions
-    nix4vscode = {
-      url = "github:nix-community/nix4vscode/master";
+    # VPN Client
+    windscribe-nix = {
+      url = "github:syntheit/windscribe-nix/main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -45,11 +44,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Virtual Private Network
-    windscribe-nix = {
-      url = "github:syntheit/windscribe-nix/main";
+    # VS Code Extensions
+    nix4vscode = {
+      url = "github:nix-community/nix4vscode/master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    dolphin-overlay.url = "github:gipphe/dolphin-overlay/main"; # Repopulate Application List Outside Plasma (Workaround)
 
     # SOPS Secrets
     nixos-secrets = {
@@ -58,20 +59,20 @@
     };
   };
 
-  outputs = inputs@{
+  outputs = {
     self,
     nixpkgs,
     nixos-hardware,
     home-manager,
     sops-nix,
-    niri-flake,
-    umbriel,
     nix-flatpak,
     nixvim,
-    dolphin-overlay,
-    nix4vscode,
-    helium-browser-nix-flake,
+    niri-flake,
+    umbriel,
     windscribe-nix,
+    helium-browser-nix-flake,
+    nix4vscode,
+    dolphin-overlay,
     nixos-secrets,
     ...
   }: {
@@ -79,56 +80,55 @@
       # Framework Laptop 16
       lapis = nixpkgs.lib.nixosSystem {
         modules = [
+          # NixOS Modules
           nixos-hardware.nixosModules.framework-16-amd-ai-300-series
           home-manager.nixosModules.home-manager
           sops-nix.nixosModules.sops
           niri-flake.nixosModules.niri
           windscribe-nix.nixosModules.windscribe
-          ./hosts/lapis/hardware-configuration.nix # Hardware Scan Results
           ./hosts/lapis/configuration.nix
 
+          # Home Manager Modules
           {
-            modules.hardware = {
-              gpus.amd.enable = true;
-              securityKeys.enable = true;
-            };
-
-            boot.initrd.luks.devices = {
-              # Root
-              luks-7c9856cc-c7df-428b-8b55-f8c9f2c6e46f = {
-                crypttabExtraOpts = [ "fido2-device=auto" ];
-              };
-
-              # Swap
-              luks-68cd8be7-08ff-45ad-a888-a23dc0800fed = {
-                device = "/dev/disk/by-uuid/68cd8be7-08ff-45ad-a888-a23dc0800fed";
-                crypttabExtraOpts = [ "fido2-device=auto" ];
-              };
-            };
-
-            fileSystems."/mnt/Games" = {
-              device = "/dev/disk/by-uuid/a592a002-3d83-44ff-a293-60884e4b2cf3";
-              fsType = "ext4";
-              options = [ "defaults" "nofail" ];
-            };
-
             home-manager = {
-              useUserPackages = true;
               sharedModules = [ sops-nix.homeManagerModules.sops ];
 
               users.lysan.imports = [
-                umbriel.homeModules.default
-                nixvim.homeModules.nixvim
                 nix-flatpak.homeManagerModules.nix-flatpak
-                ./hosts/lapis/home-configuration.nix
+                nixvim.homeModules.nixvim
+                umbriel.homeModules.default
               ];
 
-              extraSpecialArgs = { inherit self dolphin-overlay nix4vscode helium-browser-nix-flake nixos-secrets; };
+              extraSpecialArgs = { inherit self helium-browser-nix-flake nix4vscode dolphin-overlay nixos-secrets; }; # Exposed to Home Manager
             };
           }
         ];
 
-        specialArgs = { inherit windscribe-nix nixos-secrets; };
+        specialArgs = { inherit windscribe-nix nixos-secrets; }; # Exposed to NixOS
+      };
+
+      # Home Server
+      peridot = nixpkgs.lib.nixosSystem {
+        modules = [
+          # NixOS Modules
+          sops-nix.nixosModules.sops
+          ./hosts/peridot/configuration.nix
+
+          # Home Manager Modules
+          {
+            home-manager = {
+              sharedModules = [ sops-nix.homeManagerModules.sops ];
+
+              users.lysan.imports = [
+                nixvim.homeModules.nixvim
+              ];
+
+              extraSpecialArgs = { inherit nixos-secrets; }; # Exposed to Home Manager
+            };
+          }
+        ];
+
+        specialArgs = { inherit nixos-secrets; }; # Exposed to NixOS
       };
     };
   };
