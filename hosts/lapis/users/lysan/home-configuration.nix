@@ -1,34 +1,28 @@
 { config, lib, pkgs, nixos-secrets, ... }: {
-  imports = [
-    ../../modules/home-manager # Home Manager Modules
-  ];
+  imports = [ ../../../../modules/home-manager ]; # Home Manager Modules
 
   nixpkgs.config = {
+    rocmSupport = true; # AMD GPU Computing Stack
+
     allowUnfreePackages = [
       "obsidian"
       "osu-lazer-bin"
       "steam-unwrapped"
       "tetrio-desktop"
     ];
-
-    rocmSupport = true; # AMD GPU Computing Stack
   };
 
   modules = {
-    # User Background Processes
+    # Background Services
     daemons = {
       mpd.enable = true; # Music Player Daemon
     };
 
-    # User Sessions
     environments = {
       terminal = {
-        kitty.enable = true; # Terminal Emulator
-
-        # Command-Line Interpreters
         shells = {
-          bash.enable = true; # Bourne Again Shell
-          zsh.enable = true; # Z Shell
+          bash.enable = true;
+          zsh.enable = true;
         };
 
         starship.enable = true; # Cross-Shell Prompt
@@ -36,7 +30,6 @@
     };
 
     applications = {
-      # Command-Line Interface
       cli = {
         asciinema.enable = true; # Terminal Session Recorder
         bat.enable = true; # File Viewer
@@ -48,7 +41,6 @@
         yt-dlp.enable = true; # Audio and Video Downloader
       };
 
-      # Terminal User Interface
       tui = {
         btop.enable = true; # Resource Monitor
         cava.enable = true; # Audio Visualiser
@@ -59,9 +51,9 @@
         yazi.enable = true; # File Manager
       };
 
-      # Graphical User Interface
       gui = {
         anki.enable = true; # Flashcard Program
+        bedrockonlinux.enable = true; # Minecraft Launcher
         bottles.enable = true; # Wine Prefix Manager
         cryptomator.enable = true; # Cloud Storage Encryption Program
         dbeaver.enable = true; # Database Management Tool
@@ -70,6 +62,7 @@
         floorp.enable = true; # Web Browser (Gecko Engine)
         geeqie.enable = true; # Image Viewer and Organiser
         helium.enable = true; # Web Browser (Blink Engine)
+        kitty.enable = true; # Terminal Emulator
         ludusavi.enable = true; # Game Save Data Backup Tool
         nextcloud.enable = true; # File Synchronisation Client
         obsidian.enable = true; # Personal Knowledge Base
@@ -91,24 +84,15 @@
   };
 
   # Secret Provisioning
-  sops = let homeDirectory = config.home.homeDirectory; in {
+  sops = {
     defaultSopsFile = "${nixos-secrets}/secrets.yaml";
     age.keyFile = "${config.xdg.configHome}/sops/age/keys.txt";
     validateSopsFiles = false;
-
-    secrets = {
-      # SSH Keys
-      "ssh-keys/services/github".path = "${homeDirectory}/.ssh/id_ed25519_github";
-      "ssh-keys/hosts/ruby".path = "${homeDirectory}/.ssh/id_ed25519_ruby";
-
-      # API Keys
-      "api-keys/wakatime" = { };
-    };
+    secrets."api-keys/wakatime" = { };
   };
 
-  # User Environment
   home = {
-    stateVersion = "25.11"; # Configuration Defaults
+    stateVersion = "25.11"; # Version Compatibility
     username = "lysan";
     homeDirectory = "/home/lysan";
 
@@ -126,46 +110,41 @@
       podman-tui # Container Dashboard
       wifitui # Wi-Fi Manager
 
-      # Desktop Utilities
-      hyprpicker # Colour Picker
-
       # GUI Applications
       audacity # Audio Editor
       bitwarden-desktop # Password Manager
       blender # 3D Creation Suite
       brush-splat # 3D Reconstruction Engine
+      cemu # Wii U Emulator
       colmap # SfM and MVS Pipeline
+      dolphin-emu # GameCube and Wii Emulator
+      eden # Nintendo Switch Emulator
       eid-mw # Belgian Electronic ID Middleware
       gimp3 # Image Manipulation
       godot # Game Engine
+      heroic # Multiplatform Game Launcher
       inkscape # Vector Graphics Editor
+      itch # Indie Game Launcher
       kdePackages.ark # Archive Manager
       kdePackages.kdenlive # Video Editor
       krita # Digital Painting
       libreoffice # Office Suite
       meld # File Comparison
+      mgba # Game Boy Advance Emulator
       musescore # Music Notation
       naps2 # Document Scanner
       openutau # Singing Synthesiser
+      osu-lazer-bin # Rhythm Game
       piper # Gaming Mouse Configuration
       qalculate-qt # Multipurpose Calculator
       qbittorrent # BitTorrent Client
       qpwgraph # Audio Patchbay
       scrcpy # Android Remote Control
+      tetrio-desktop # Online Stacker Game
       vlc # Media Player
       xournalpp # Note-Taking
       yaak # API Client
       yubioath-flutter # YubiKey Credential Management
-
-      # Gaming Applications
-      cemu # Wii U Emulator
-      dolphin-emu # GameCube and Wii Emulator
-      eden # Nintendo Switch Emulator
-      heroic # Multiplatform Game Launcher
-      itch # Indie Game Launcher
-      mgba # Game Boy Advance Emulator
-      osu-lazer-bin # Rhythm Game
-      tetrio-desktop # Online Stacker Game
     ];
 
     # WakaTime Configuration
@@ -191,7 +170,7 @@
   services = {
     playerctld.enable = true; # MPRIS Media Controls
 
-    # Sandboxed App Distribution
+    # Application Packaging and Sandboxing System
     flatpak = {
       uninstallUnmanaged = true; # Avoid Accumulation
 
