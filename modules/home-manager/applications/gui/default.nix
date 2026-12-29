@@ -2,6 +2,7 @@
 { ... }: {
   imports = [
     ./anki.nix # Flashcard Program
+    ./bedrockonlinux.nix # Minecraft Launcher
     ./bottles.nix # Wine Prefix Manager
     ./chromium.nix # Web Browser (Blink Engine)
     ./cryptomator.nix # Cloud Storage Encryption Program
@@ -11,6 +12,7 @@
     ./floorp.nix # Web Browser (Gecko Engine)
     ./geeqie.nix # Image Viewer and Organiser
     ./helium.nix # Web Browser (Blink Engine)
+    ./kitty.nix # Terminal Emulator
     ./ludusavi.nix # Game Save Data Backup Tool
     ./nemo.nix # File Manager
     ./nextcloud.nix # File Synchronisation Client

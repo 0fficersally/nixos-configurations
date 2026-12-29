@@ -1,22 +1,36 @@
-{ config, pkgs, nixos-secrets, ... }: {
-  imports = [ ../../modules/nixos ]; # NixOS Modules
-  system.stateVersion = "25.11"; # Configuration Defaults
+{ pkgs, nixos-secrets, ... }: {
+  imports = [
+    ./hardware-configuration.nix # Detected Hardware
+    ./users # User Configurations
+    ../../modules/nixos # NixOS Modules
+  ];
+
+  system.stateVersion = "25.11"; # Version Compatibility
   nixpkgs.config.allowUnfreePackages = [ "hplip" ];
 
   modules = {
-    specialisations.thomasMore.enable = true; # University of Applied Sciences
+    specialisations = {
+      thomasMore.enable = true; # University of Applied Sciences
+    };
 
-    environments.desktop = {
-      displayManagers.noctaliaGreeter.enable = true; # greetd Greeter
+    hardware = {
+      gpus.amd.enable = true;
+      securityKeys.enable = true;
+    };
 
-      # Wayland
-      compositors = {
-        gamescope.enable = true; # SteamOS Wayland Compositor
-        niri.enable = true; # Scrollable-Tiling Wayland Compositor
-        umbriel.enable = true; # Wayland Compositor
+    environments = {
+      desktop = {
+        displayManagers.noctaliaGreeter.enable = true; # greetd Greeter
+
+        # Wayland
+        compositors = {
+          gamescope.enable = true;
+          niri.enable = true;
+          umbriel.enable = true;
+        };
+
+        shells.noctalia.enable = true;
       };
-
-      shells.noctalia.enable = true; # Desktop Shell
     };
 
     applications = {
@@ -29,18 +43,17 @@
         qbittorrent.enable = true; # BitTorrent Client
         steam.enable = true; # Gaming Platform
         virt-manager.enable = true; # Virtual Machine Manager
-        windscribe.enable = true; # Virtual Private Network
+        windscribe.enable = true; # Consumer VPN Client
       };
 
       web = {
-        homepage.enable = true; # Web Application Dashboard
+        homepage.enable = true; # Application Dashboard
       };
     };
   };
 
   hardware = {
-    graphics.enable = true; # Mesa 3D Library
-
+    # BlueZ
     bluetooth = {
       enable = true;
 
@@ -57,11 +70,14 @@
     # Image Scanners
     sane = {
       enable = true;
-
-      extraBackends = with pkgs; [
-        hplipWithPlugin # HP
-      ];
+      extraBackends = with pkgs; [ hplipWithPlugin ];
     };
+  };
+
+  fileSystems."/mnt/Games" = {
+    device = "/dev/disk/by-uuid/a592a002-3d83-44ff-a293-60884e4b2cf3";
+    fsType = "ext4";
+    options = [ "defaults" "nofail" ];
   };
 
   time.timeZone = "Europe/Brussels";
@@ -88,11 +104,24 @@
     };
 
     kernelPackages = pkgs.linuxPackages_latest; # Latest Kernel
+
+    initrd.luks.devices = {
+      # Root
+      luks-7c9856cc-c7df-428b-8b55-f8c9f2c6e46f = {
+        crypttabExtraOpts = [ "fido2-device=auto" ];
+      };
+
+      # Swap
+      luks-68cd8be7-08ff-45ad-a888-a23dc0800fed = {
+        device = "/dev/disk/by-uuid/68cd8be7-08ff-45ad-a888-a23dc0800fed";
+        crypttabExtraOpts = [ "fido2-device=auto" ];
+      };
+    };
   };
 
   security = {
-    rtkit.enable = true; # Real-Time Processing
-    polkit.enable = true; # Privilege Management
+    rtkit.enable = true; # Real-Time Scheduling (PipeWire)
+    polkit.enable = true; # Privilege Authorisation
   };
 
   # Internationalisation
@@ -117,7 +146,6 @@
   networking = {
     hostName = "lapis";
 
-    # Network Connectivity
     networkmanager = {
       enable = true;
       wifi.powersave = true;
@@ -135,31 +163,18 @@
     };
 
     validateSopsFiles = false;
-
-    secrets = {
-      # SSH Keys
-      "ssh-keys/services/github".path = "/root/.ssh/id_ed25519_github";
-
-      # Passwords
-      "passwords/users/lysan".neededForUsers = true;
-    };
   };
 
-  # System Environment
-  environment = {
-    systemPackages = with pkgs; [
-      age # Encryption Tool
-      android-tools # Android SDK Platform-Tools
-      brightnessctl # Backlight Control
-      hydra-check # Package Build Status Checker
-      nixfmt # Nix Formatter
-      nurl # Nix Fetcher Call Generator
-      sops # Secret Management
-      tree # Recursive Directory Listing
-    ];
-
-    sessionVariables.NIXOS_OZONE_WL = "1"; # Chromium Wayland Support
-  };
+  environment.systemPackages = with pkgs; [
+    # CLI Applications
+    age # Encryption Tool
+    android-tools # Android SDK Platform-Tools
+    hydra-check # Package Build Status Checker
+    nixfmt # Nix Formatter
+    nurl # Nix Fetcher Call Generator
+    sops # Secret Management
+    tree # Recursive Directory Listing
+  ];
 
   nix = {
     settings.experimental-features = [ "nix-command" "flakes" ];
@@ -168,96 +183,47 @@
     gc = {
       options = "--delete-older-than 30d";
       automatic = true;
-      dates = "Sat 20:00";
+      dates = "Sun 19:00";
     };
 
     # Storage Optimisation
     optimise = {
       automatic = true;
-      dates = "Sun 20:00";
+      dates = "Sun 19:30";
     };
   };
 
   services = {
-    resolved.enable = true; # Network Name Resolution Manager
-    upower.enable = true; # Power Device Monitor
-    power-profiles-daemon.enable = true; # Power Profile Manager
-
     # Multimedia Framework
     pipewire = {
       enable = true;
 
-      # Advanced Linux Sound Architecture
+      # Linux Audio Subsystem
       alsa = {
         enable = true;
-        support32Bit = true;
+        support32Bit = true; # Backwards Compatibility
       };
 
-      pulse.enable = true; # PulseAudio
-      jack.enable = true; # JACK Audio Connection Kit
-    };
-
-    udisks2.enable = true; # External Storage Device Manager
-    ratbagd.enable = true; # Gaming Mouse Configuration
-
-    # Service Discovery
-    avahi = {
-      enable = true;
-      nssmdns4 = true; # NSS (IPv4) Plugin
-      openFirewall = true; # UDP 5353
-    };
-
-    printing.enable = true; # CUPS
-
-    # Secure Shell Server
-    openssh = {
-      enable = true;
-
-      settings = {
-        PermitRootLogin = "no";
-        PasswordAuthentication = false;
-        KbdInteractiveAuthentication = false;
-      };
+      pulse.enable = true; # PulseAudio Emulation
     };
 
     gnome.gnome-keyring.enable = true; # Secret Service Provider
-    flatpak.enable = true; # Sandboxed App Distribution
+    flatpak.enable = true; # Application Packaging and Sandboxing System
+    udisks2.enable = true; # External Storage Device Management
+    ratbagd.enable = true; # Input Device Configuration
+    printing.enable = true; # CUPS
+    resolved.enable = true; # Network Name Resolution
+
+    # Service Discovery (mDNS)
+    avahi = {
+      enable = true;
+      nssmdns4 = true; # IPv4 NSS Plugin
+      openFirewall = true; # UDP 5353
+    };
   };
 
   programs = {
-    zsh.enable = true; # Z Shell
     gnupg.agent.enable = true; # GNU Privacy Guard
-
-    # Secure Shell Client
-    ssh.extraConfig = ''
-      Host github.com
-        IdentitiesOnly yes
-        IdentityFile ~/.ssh/id_ed25519_yubikey_github
-        IdentityFile ${config.sops.secrets."ssh-keys/services/github".path}
-    '';
-
     localsend.enable = true; # LAN File Sharing (TCP/UDP 53317)
-  };
-
-  users = {
-    mutableUsers = false; # Make Declarative
-
-    users.lysan = {
-      description = "Lysander Fontyn";
-      isNormalUser = true;
-
-      # Privileges
-      extraGroups = [
-        "wheel" # Root User
-        "video" # Video Devices
-        "networkmanager" # Network Connections
-        "adbusers" # Android Debug Bridge
-        "scanner" # Image Scanners
-        "lp" # Printers
-      ];
-
-      hashedPasswordFile = config.sops.secrets."passwords/users/lysan".path;
-      shell = pkgs.zsh; # Z Shell
-    };
   };
 }
